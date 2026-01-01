@@ -1,0 +1,633 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>PDV - Maria Bonita</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <link
+      rel="stylesheet"
+      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css"
+    />
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body
+    class="bg-gray-50 text-slate-800 font-sans h-screen flex flex-col overflow-hidden"
+  >
+    <div
+      id="login-screen"
+      class="fixed inset-0 z-50 bg-gradient-to-br from-rose-600 to-rose-900 flex items-center justify-center p-4"
+    >
+      <div
+        class="bg-white w-full max-w-sm rounded-2xl shadow-2xl overflow-hidden fade-in"
+      >
+        <div class="bg-rose-50 p-8 text-center border-b border-rose-100">
+          <div
+            class="w-16 h-16 bg-rose-600 text-white rounded-full flex items-center justify-center mx-auto mb-3 text-2xl shadow-lg"
+          >
+            <i class="fa-solid fa-gem"></i>
+          </div>
+          <h1 class="text-2xl font-bold text-rose-900">Maria Bonita</h1>
+          <p class="text-rose-500 text-sm">Acesso Restrito</p>
+        </div>
+
+        <div class="p-8 space-y-4">
+          <div
+            id="login-error"
+            class="hidden bg-red-100 text-red-600 text-xs p-3 rounded-lg text-center font-bold"
+          >
+            Usuário ou senha incorretos.
+          </div>
+          <div>
+            <label
+              class="block text-xs font-bold text-gray-500 uppercase mb-1 ml-1"
+              >Usuário</label
+            >
+            <input
+              type="text"
+              id="login-user"
+              class="input-field"
+              placeholder="Ex: MariaBonita"
+            />
+          </div>
+          <div>
+            <label
+              class="block text-xs font-bold text-gray-500 uppercase mb-1 ml-1"
+              >Senha</label
+            >
+            <input
+              type="password"
+              id="login-pass"
+              class="input-field"
+              placeholder="••••••••"
+            />
+          </div>
+          <button
+            onclick="fazerLogin()"
+            class="w-full bg-slate-800 hover:bg-slate-900 text-white font-bold py-3.5 rounded-xl shadow-lg transform transition active:scale-95 mt-4"
+          >
+            Entrar
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div id="app-content" class="hidden flex-col h-full w-full">
+      <header class="bg-white shadow-md z-20 relative">
+        <div
+          class="max-w-7xl mx-auto px-4 py-3 flex flex-col md:flex-row justify-between items-center gap-4"
+        >
+          <div
+            class="flex items-center gap-3 w-full md:w-auto justify-center md:justify-start"
+          >
+            <div
+              class="w-10 h-10 bg-rose-600 rounded-full flex items-center justify-center text-white shadow-lg"
+            >
+              <i class="fa-solid fa-gem"></i>
+            </div>
+            <div>
+              <h1
+                class="font-bold text-xl tracking-tight text-rose-900 leading-none"
+              >
+                Maria Bonita
+              </h1>
+              <p class="text-xs text-rose-500 font-medium">PDV v6.0</p>
+            </div>
+          </div>
+
+          <div
+            class="flex flex-col md:flex-row items-center gap-4 w-full md:w-auto"
+          >
+            <nav
+              class="flex bg-gray-100 rounded-lg p-1 w-full md:w-auto justify-center"
+            >
+              <button
+                id="btn-tab-vendas"
+                onclick="switchTab('vendas')"
+                class="tab-btn flex-1 md:flex-none px-6 py-2 rounded-md text-sm font-medium transition-all active-tab"
+              >
+                <i class="fa-solid fa-cash-register mr-2"></i>Vendas
+              </button>
+              <button
+                id="btn-tab-dashboard"
+                onclick="switchTab('dashboard')"
+                class="tab-btn flex-1 md:flex-none px-6 py-2 rounded-md text-sm font-medium transition-all text-gray-500 hover:text-rose-700"
+              >
+                <i class="fa-solid fa-chart-pie mr-2"></i>Dashboard
+              </button>
+              <button
+                id="btn-tab-relatorios"
+                onclick="switchTab('relatorios')"
+                class="tab-btn flex-1 md:flex-none px-6 py-2 rounded-md text-sm font-medium transition-all text-gray-500 hover:text-rose-700"
+              >
+                <i class="fa-solid fa-table-list mr-2"></i>Relatórios
+              </button>
+            </nav>
+
+            <div
+              class="flex items-center gap-3 w-full md:w-auto justify-between md:justify-end px-2 md:px-0"
+            >
+              <div
+                id="status-badge"
+                class="px-3 py-1 rounded-full text-xs font-bold bg-gray-200 text-gray-500 flex items-center gap-2"
+              >
+                <span class="w-2 h-2 rounded-full bg-gray-500"></span> FECHADO
+              </div>
+              <button
+                id="btn-toggle-caixa"
+                onclick="clickToggleCaixa()"
+                class="bg-slate-800 hover:bg-slate-900 text-white px-4 py-2 rounded-md text-sm font-medium transition-colors shadow-lg"
+              >
+                Abrir Caixa
+              </button>
+              <button
+                onclick="logout()"
+                class="text-gray-400 hover:text-red-500 ml-2"
+                title="Sair"
+              >
+                <i class="fa-solid fa-power-off"></i>
+              </button>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <main class="flex-1 overflow-auto p-4 md:p-6 relative bg-gray-50 pb-16">
+        <section
+          id="section-vendas"
+          class="max-w-6xl mx-auto fade-in pb-20 md:pb-0"
+        >
+          <div
+            id="lock-screen"
+            class="flex flex-col items-center justify-center h-[60vh] text-center px-4"
+          >
+            <div
+              class="w-24 h-24 bg-white rounded-full flex items-center justify-center text-rose-300 mb-6 text-4xl shadow-xl"
+            >
+              <i class="fa-solid fa-store-slash"></i>
+            </div>
+            <h2 class="text-3xl font-bold text-gray-800 mb-2">Caixa Fechado</h2>
+            <p class="text-gray-500 max-w-md">
+              Abra o caixa para iniciar as vendas.
+            </p>
+            <button
+              onclick="clickToggleCaixa()"
+              class="mt-8 bg-rose-600 hover:bg-rose-700 text-white px-8 py-3 rounded-full font-bold shadow-lg"
+            >
+              Iniciar Dia
+            </button>
+          </div>
+
+          <div
+            id="sales-interface"
+            class="hidden grid grid-cols-1 lg:grid-cols-3 gap-6"
+          >
+            <div
+              class="lg:col-span-2 bg-white p-6 rounded-2xl shadow-sm border border-gray-100 relative overflow-hidden"
+            >
+              <div class="absolute top-0 left-0 w-1 h-full bg-rose-500"></div>
+              <h3
+                class="text-lg font-bold mb-6 text-gray-800 flex items-center gap-2"
+              >
+                <i class="fa-solid fa-basket-shopping text-rose-500"></i> Nova
+                Venda
+              </h3>
+
+              <div class="space-y-5">
+                <div>
+                  <label class="block text-sm font-medium text-gray-600 mb-1"
+                    >Produto</label
+                  >
+                  <input
+                    type="text"
+                    id="input-produto"
+                    placeholder="Ex: Brinco Argola..."
+                    class="input-field"
+                  />
+                </div>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div>
+                    <label class="block text-sm font-medium text-gray-600 mb-1"
+                      >Valor (R$)</label
+                    >
+                    <input
+                      type="number"
+                      id="input-valor"
+                      step="0.01"
+                      placeholder="0,00"
+                      class="input-field font-bold text-gray-800"
+                    />
+                  </div>
+                  <div>
+                    <label class="block text-sm font-medium text-gray-600 mb-1"
+                      >Pagamento</label
+                    >
+                    <select
+                      id="input-pagamento"
+                      onchange="checkPaymentMethod()"
+                      class="input-field bg-white"
+                    >
+                      <option value="pix">PIX</option>
+                      <option value="debito">Débito</option>
+                      <option value="credito">Crédito</option>
+                      <option value="dinheiro">Dinheiro</option>
+                    </select>
+                  </div>
+                </div>
+                <div
+                  id="area-troco"
+                  class="hidden bg-yellow-50 p-5 rounded-xl border border-yellow-100 animate-slide-down"
+                >
+                  <div class="grid grid-cols-2 gap-4">
+                    <div>
+                      <label
+                        class="block text-xs font-bold text-yellow-700 uppercase mb-1"
+                        >Recebido</label
+                      >
+                      <input
+                        type="number"
+                        id="input-recebido"
+                        oninput="calcularTroco()"
+                        class="input-field border-yellow-300"
+                      />
+                    </div>
+                    <div>
+                      <label
+                        class="block text-xs font-bold text-yellow-700 uppercase mb-1"
+                        >Troco</label
+                      >
+                      <input
+                        type="text"
+                        id="input-troco"
+                        readonly
+                        value="R$ 0,00"
+                        class="w-full bg-yellow-100 border border-yellow-200 rounded-xl px-4 py-3 text-yellow-800 font-bold"
+                      />
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="mt-8">
+                <button
+                  onclick="realizarVenda()"
+                  id="btn-confirmar-venda"
+                  class="w-full bg-rose-600 hover:bg-rose-700 text-white font-bold py-4 rounded-xl shadow-lg transform transition active:scale-95 flex items-center justify-center gap-2 text-lg"
+                >
+                  <span>Confirmar Venda</span>
+                  <i class="fa-solid fa-arrow-right"></i>
+                </button>
+              </div>
+            </div>
+
+            <div class="flex flex-col gap-4">
+              <div
+                class="bg-gradient-to-br from-rose-700 to-rose-900 p-6 rounded-2xl shadow-xl text-white relative overflow-hidden"
+              >
+                <p
+                  class="text-rose-200 text-sm font-medium uppercase tracking-wider"
+                >
+                  Faturamento Hoje
+                </p>
+                <p
+                  id="display-total-dia"
+                  class="text-4xl font-bold mt-2 tracking-tight"
+                >
+                  R$ 0,00
+                </p>
+                <div
+                  class="mt-4 pt-4 border-t border-white/10 flex justify-between text-xs text-rose-200"
+                >
+                  <span>Fundo Inicial:</span>
+                  <span id="display-fundo-inicial" class="font-bold text-white"
+                    >R$ 0,00</span
+                  >
+                </div>
+              </div>
+              <div
+                class="bg-white p-5 rounded-2xl shadow-sm border border-gray-100 flex-1"
+              >
+                <h4 class="text-sm font-bold text-gray-500 uppercase mb-3">
+                  Últimas Vendas
+                </h4>
+                <div
+                  id="lista-ultimas-vendas"
+                  class="space-y-3 overflow-y-auto max-h-[250px] pr-2"
+                ></div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section
+          id="section-dashboard"
+          class="max-w-6xl mx-auto hidden fade-in pb-20"
+        >
+          <div class="mb-6 flex justify-between items-end">
+            <div>
+              <h2 class="text-2xl font-bold text-gray-800">Dashboard</h2>
+              <p class="text-gray-500 text-sm">
+                Resumo operacional de:
+                <span
+                  id="dash-data-hoje"
+                  class="font-bold text-rose-600"
+                ></span>
+              </p>
+            </div>
+            <button
+              onclick="atualizarDashboard()"
+              class="text-rose-600 text-sm hover:underline"
+            >
+              <i class="fa-solid fa-sync"></i> Atualizar
+            </button>
+          </div>
+
+          <div class="grid grid-cols-2 md:grid-cols-5 gap-4 mb-8">
+            <div
+              class="bg-white p-4 rounded-xl border border-gray-100 shadow-sm"
+            >
+              <p class="text-xs font-bold text-gray-400 uppercase">
+                Qtd Vendas
+              </p>
+              <p id="dash-qtd" class="text-2xl font-bold text-gray-800 mt-1">
+                0
+              </p>
+            </div>
+            <div
+              class="bg-emerald-50 p-4 rounded-xl border border-emerald-100 shadow-sm"
+            >
+              <p class="text-xs font-bold text-emerald-600 uppercase">PIX</p>
+              <p id="dash-pix" class="text-2xl font-bold text-emerald-800 mt-1">
+                R$ 0,00
+              </p>
+            </div>
+            <div
+              class="bg-amber-50 p-4 rounded-xl border border-amber-100 shadow-sm"
+            >
+              <p class="text-xs font-bold text-amber-600 uppercase">Dinheiro</p>
+              <p
+                id="dash-dinheiro"
+                class="text-2xl font-bold text-amber-800 mt-1"
+              >
+                R$ 0,00
+              </p>
+            </div>
+            <div
+              class="bg-blue-50 p-4 rounded-xl border border-blue-100 shadow-sm"
+            >
+              <p class="text-xs font-bold text-blue-600 uppercase">Débito</p>
+              <p id="dash-debito" class="text-2xl font-bold text-blue-800 mt-1">
+                R$ 0,00
+              </p>
+            </div>
+            <div
+              class="bg-purple-50 p-4 rounded-xl border border-purple-100 shadow-sm"
+            >
+              <p class="text-xs font-bold text-purple-600 uppercase">Crédito</p>
+              <p
+                id="dash-credito"
+                class="text-2xl font-bold text-purple-800 mt-1"
+              >
+                R$ 0,00
+              </p>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div
+              class="bg-white p-6 rounded-2xl border border-gray-100 shadow-sm"
+            >
+              <h3 class="text-sm font-bold text-gray-600 mb-4 border-b pb-2">
+                Distribuição de Pagamentos
+              </h3>
+              <div class="relative h-64 w-full">
+                <canvas id="chart-pagamentos"></canvas>
+              </div>
+            </div>
+
+            <div
+              class="bg-white p-6 rounded-2xl border border-gray-100 shadow-sm"
+            >
+              <h3 class="text-sm font-bold text-gray-600 mb-4 border-b pb-2">
+                Vendas por Hora (Hoje)
+              </h3>
+              <div class="relative h-64 w-full">
+                <canvas id="chart-timeline"></canvas>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section
+          id="section-relatorios"
+          class="max-w-6xl mx-auto hidden fade-in pb-20"
+        >
+          <div
+            class="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden"
+          >
+            <div class="p-6 border-b border-gray-100 bg-gray-50/50">
+              <div
+                class="flex flex-col md:flex-row justify-between md:items-center gap-4 mb-4"
+              >
+                <h2
+                  class="text-xl font-bold text-gray-800 flex items-center gap-2"
+                >
+                  <i class="fa-solid fa-list text-rose-500"></i> Histórico
+                  Detalhado
+                </h2>
+                <button
+                  onclick="limparFiltros()"
+                  class="text-sm text-rose-600 hover:underline"
+                >
+                  Limpar
+                </button>
+              </div>
+
+              <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+                <div>
+                  <label class="block text-xs font-bold text-gray-500 mb-1"
+                    >De:</label
+                  >
+                  <input
+                    type="date"
+                    id="filter-date-start"
+                    class="input-field py-2 text-sm"
+                  />
+                </div>
+                <div>
+                  <label class="block text-xs font-bold text-gray-500 mb-1"
+                    >Até:</label
+                  >
+                  <input
+                    type="date"
+                    id="filter-date-end"
+                    class="input-field py-2 text-sm"
+                  />
+                </div>
+                <div>
+                  <label class="block text-xs font-bold text-gray-500 mb-1"
+                    >Pagamento:</label
+                  >
+                  <select
+                    id="filter-payment"
+                    class="input-field py-2 text-sm bg-white"
+                  >
+                    <option value="todos">Todos</option>
+                    <option value="pix">PIX</option>
+                    <option value="dinheiro">Dinheiro</option>
+                    <option value="debito">Débito</option>
+                    <option value="credito">Crédito</option>
+                  </select>
+                </div>
+                <div class="flex items-end">
+                  <button
+                    onclick="renderRelatorios()"
+                    class="w-full bg-slate-800 hover:bg-slate-900 text-white py-2 rounded-xl text-sm font-bold transition-colors"
+                  >
+                    Buscar
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse min-w-[600px]">
+                <thead>
+                  <tr
+                    class="bg-gray-50 text-gray-500 text-xs uppercase tracking-wider"
+                  >
+                    <th class="p-4 font-semibold">Data/Hora</th>
+                    <th class="p-4 font-semibold">Produto</th>
+                    <th class="p-4 font-semibold">Pagamento</th>
+                    <th class="p-4 font-semibold text-right">Valor</th>
+                  </tr>
+                </thead>
+                <tbody
+                  id="table-body"
+                  class="text-sm text-gray-700 divide-y divide-gray-100"
+                ></tbody>
+              </table>
+            </div>
+
+            <div
+              class="p-4 bg-rose-50 border-t border-rose-100 flex justify-between items-center"
+            >
+              <span class="text-rose-800 text-sm font-medium"
+                >Total da Busca</span
+              >
+              <p class="text-lg font-bold text-gray-800">
+                <span id="total-filtrado" class="text-rose-600">R$ 0,00</span>
+              </p>
+            </div>
+          </div>
+        </section>
+      </main>
+
+      <footer
+        class="bg-white border-t border-gray-200 fixed bottom-0 w-full z-30 px-6 py-2 flex justify-between items-center text-xs text-gray-500 shadow-[0_-4px_6px_-1px_rgba(0,0,0,0.05)]"
+      >
+        <div class="flex items-center gap-4">
+          <span class="flex items-center gap-2">
+            <span
+              class="w-2 h-2 bg-emerald-500 rounded-full animate-pulse"
+            ></span>
+            <span class="font-bold text-emerald-600">Sistema Online</span>
+          </span>
+          <span class="hidden md:inline text-gray-300">|</span>
+          <span class="hidden md:inline"
+            >Operador: <strong class="text-gray-700">Maria</strong></span
+          >
+        </div>
+        <div class="flex items-center gap-4">
+          <span
+            id="relogio-sistema"
+            class="font-mono font-bold text-slate-600 bg-slate-100 px-2 py-1 rounded"
+            >00:00:00</span
+          >
+          <span class="text-rose-300 font-bold">v6.0</span>
+        </div>
+      </footer>
+    </div>
+
+    <div
+      id="modal-abertura"
+      class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden flex items-center justify-center fade-in"
+    >
+      <div class="bg-white rounded-2xl shadow-2xl p-8 w-full max-w-sm mx-4">
+        <h3 class="text-xl font-bold text-center mb-6 text-gray-800">
+          Abrir Caixa
+        </h3>
+        <input
+          type="number"
+          id="input-fundo-troco"
+          class="w-full text-center text-3xl font-bold border-b-2 border-gray-300 focus:border-rose-500 outline-none py-2 mb-6"
+          placeholder="0,00"
+        />
+        <div class="flex gap-3">
+          <button
+            onclick="fecharModal('modal-abertura')"
+            class="flex-1 bg-gray-200 rounded-xl font-bold py-3 text-gray-600"
+          >
+            Cancelar
+          </button>
+          <button
+            onclick="confirmarAberturaCaixa()"
+            class="flex-1 bg-rose-600 rounded-xl font-bold py-3 text-white"
+          >
+            Abrir
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div
+      id="modal-fechamento"
+      class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden flex items-center justify-center fade-in"
+    >
+      <div class="bg-white rounded-2xl shadow-2xl p-8 w-full max-w-md mx-4">
+        <h3 class="text-xl font-bold text-gray-800 mb-6 border-b pb-4">
+          Fechamento
+        </h3>
+        <div class="space-y-3 mb-8">
+          <div class="flex justify-between text-sm">
+            <span class="text-gray-500">Fundo Inicial:</span
+            ><span id="close-fundo" class="font-bold">R$ 0,00</span>
+          </div>
+          <div class="flex justify-between text-sm">
+            <span class="text-gray-500">Total Vendas:</span
+            ><span id="close-vendas" class="font-bold text-green-600"
+              >R$ 0,00</span
+            >
+          </div>
+          <div class="flex justify-between text-lg font-bold pt-4 border-t">
+            <span class="text-gray-800">Total Caixa:</span
+            ><span id="close-total" class="text-rose-600">R$ 0,00</span>
+          </div>
+        </div>
+        <div class="flex gap-3">
+          <button
+            onclick="fecharModal('modal-fechamento')"
+            class="flex-1 bg-gray-200 rounded-xl font-bold py-3 text-gray-600"
+          >
+            Voltar
+          </button>
+          <button
+            onclick="confirmarFechamento()"
+            class="flex-1 bg-slate-800 rounded-xl font-bold py-3 text-white"
+          >
+            Fechar
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div
+      id="toast-container"
+      class="fixed top-5 right-5 z-[60] flex flex-col gap-2 pointer-events-none"
+    ></div>
+
+    <script src="script.js"></script>
+  </body>
+</html>
